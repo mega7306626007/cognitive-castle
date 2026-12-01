@@ -480,6 +480,25 @@ def test_gemini_jsonl_valid():
     assert "Hi there" in result
 
 
+def test_normalize_gemini_unicode_multiline_fixture(tmp_path):
+    """Preserve a synthetic decision verbatim and ignore token updates."""
+    decision = "Décision : conserver les données localement.\n理由：プライバシーを守る。"
+    reply = "Compris — aucune donnée ne sera envoyée."
+    records = [
+        {"type": "session_metadata", "sessionId": "synthetic"},
+        {"type": "user", "id": "m1", "content": [{"text": decision}]},
+        {"type": "message_update", "id": "m1", "tokens": {"input": 12}},
+        {"type": "gemini", "id": "m2", "content": [{"text": reply}]},
+    ]
+    fixture = tmp_path / "gemini-session.jsonl"
+    fixture.write_text(
+        "\n".join(json.dumps(record, ensure_ascii=False) for record in records) + "\n",
+        encoding="utf-8",
+    )
+
+    assert normalize(str(fixture)) == f"> {decision}\n{reply}\n"
+
+
 def test_gemini_jsonl_multi_turn():
     lines = [
         json.dumps({"type": "session_metadata", "sessionId": "s"}),
